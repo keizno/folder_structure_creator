@@ -95,6 +95,18 @@ C_LOG_BG = "#181818"
 C_CODE_BG = "#2a2a2a"
 
 
+
+def resource_path(relative_path):
+    """ Get absolute path to resource, works for dev and for PyInstaller """
+    import os
+    import sys
+    try:
+        # PyInstaller creates a temp folder and stores path in _MEIPASS
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.abspath(".")
+    return os.path.join(base_path, relative_path)
+
 def apply_dark_titlebar(win):
     """Windows 10/11에서 창 타이틀바도 다크로 (실패해도 무시)"""
     if sys.platform != "win32":
@@ -623,6 +635,7 @@ class FolderStructureApp:
 def main():
     ensure_help_md()
     root = tk.Tk()
+    root.iconbitmap(resource_path('folder_structure_creator.ico'))
     FolderStructureApp(root)
     root.mainloop()
 
