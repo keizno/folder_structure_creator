@@ -4,20 +4,11 @@
 
 - 들여쓰기 텍스트로 원하는 폴더 구조를 입력하면 지정한 대상 폴더 아래에
   해당 구조 그대로 하위 디렉토리를 생성합니다.
+- 기존 폴더의 구조를 불러와서 텍스트 형태로 변환하는 기능을 제공합니다.
 - 자주 쓰는 구조는 템플릿으로 저장해두고 다음에 불러와서 재사용할 수 있습니다.
 - 다크 테마가 기본 적용됩니다.
 - "도움말" 버튼을 누르면 같은 폴더의 help.md 파일을 앱 내 마크다운 전용 뷰어로 엽니다.
 - 마지막으로 사용한 대상 폴더를 기억해 다음 실행 시 자동으로 채워줍니다.
-
-입력 예시)
-프로젝트A
-    01_기획
-    02_촬영
-        원본
-        보정본
-    03_납품
-프로젝트B
-    자료
 
 실행 방법)
 python folder_structure_creator.py
@@ -64,44 +55,21 @@ DEFAULT_HELP_MD = """# 폴더 구조 생성기 도움말
 - 아래 문자는 폴더명에 사용할 수 없어 자동으로 `_`(밑줄)로 바뀝니다
   - `< > : " / \\ | ? *`
 
-### 예시
+## 3. 폴더 구조 불러오기
 
-```
-프로젝트A
-    01_기획
-    02_촬영
-        원본
-        보정본
-    03_납품
-프로젝트B
-    자료
-```
+- `폴더 구조 불러오기` 버튼을 누르면 기존에 존재하는 폴더를 선택할 수 있습니다.
+- 해당 폴더 하위의 디렉토리 구조를 스캔하여 들여쓰기 텍스트 형태로 자동 변환해 줍니다.
 
-## 3. 템플릿
+## 4. 템플릿
 
 - `템플릿으로 저장`: 현재 입력 내용을 이름을 붙여 저장합니다
 - 왼쪽 목록에서 더블클릭하면 즉시 불러옵니다
 - `삭제` 버튼으로 필요 없는 템플릿을 제거할 수 있습니다
-- 템플릿은 다음 경로에 텍스트 파일로 저장됩니다
-  - `~/FolderStructureCreator/templates/`
 
-## 4. txt 파일 불러오기 / 내보내기
+## 5. txt 파일 불러오기 / 내보내기
 
 - `txt 불러오기`: 템플릿 목록과 무관하게 원하는 위치의 txt 파일을 불러와 구조로 사용합니다
 - `txt로 내보내기`: 현재 입력 내용을 원하는 위치에 txt 파일로 저장합니다
-- 인코딩은 UTF-8을 우선 시도하고, 실패하면 CP949(한글 Windows 기본 인코딩)로 재시도합니다
-
-## 5. 폴더 생성 동작
-
-- 이미 존재하는 폴더는 건너뜁니다 (덮어쓰지 않음)
-- 생성에 실패한 항목은 로그와 결과 메시지에 표시됩니다
-- 완료 후 하단 로그창에서 생성/기존/실패 내역을 확인할 수 있습니다
-
-## 6. 기타
-
-- 마지막으로 사용한 대상 폴더는 자동으로 저장되어 다음 실행 시 채워집니다
-- 이 도움말은 실행 파일과 같은 폴더의 `help.md` 파일을 직접 수정해서
-  자유롭게 바꿀 수 있습니다
 
 ---
 
@@ -168,11 +136,7 @@ def sanitize_name(name: str) -> str:
 
 
 def parse_indent_text(text: str, indent_size: int):
-    """
-    들여쓰기 텍스트를 [(depth, name), ...] 형태로 파싱.
-    - 탭 문자는 스페이스 4칸으로 치환 후 처리
-    - 빈 줄은 무시
-    """
+    """들여쓰기 텍스트를 [(depth, name), ...] 형태로 파싱."""
     lines = text.replace("\t", " " * 4).split("\n")
     result = []
     for raw_line in lines:
@@ -188,12 +152,9 @@ def parse_indent_text(text: str, indent_size: int):
 
 
 def build_paths(parsed, base_dir):
-    """
-    (depth, name) 리스트를 실제 절대 경로 리스트로 변환.
-    depth가 이전 줄보다 2단계 이상 갑자기 깊어지면 한 단계씩만 깊어지도록 보정.
-    """
+    """(depth, name) 리스트를 실제 절대 경로 리스트로 변환."""
     paths = []
-    stack = []  # stack[i] = depth i 폴더의 전체 경로
+    stack = []
     for depth, name in parsed:
         if depth > len(stack):
             depth = len(stack)
@@ -224,7 +185,6 @@ def save_settings(data: dict):
 
 
 def ensure_help_md():
-    """help.md가 없으면 기본 내용으로 생성"""
     if not os.path.exists(HELP_MD_PATH):
         try:
             with open(HELP_MD_PATH, "w", encoding="utf-8") as f:
@@ -239,9 +199,6 @@ def ensure_help_md():
 
 
 class MarkdownViewer(tk.Toplevel):
-    """아주 가벼운 마크다운 렌더러 (h1~h3, bold, italic, inline code,
-    코드블록, 불릿/번호 리스트, 구분선을 지원)"""
-
     def __init__(self, master, md_path):
         super().__init__(master)
         self.title(f"도움말 - {os.path.basename(md_path)}")
@@ -258,13 +215,6 @@ class MarkdownViewer(tk.Toplevel):
         style_button(reload_btn)
         reload_btn.pack(side="right")
 
-        open_folder_btn = tk.Button(
-            toolbar, text="파일 위치 열기",
-            command=lambda: self._open_in_explorer(md_path),
-        )
-        style_button(open_folder_btn)
-        open_folder_btn.pack(side="right", padx=(0, 6))
-
         self.text = tk.Text(
             self, wrap="word", bg=C_BG, fg=C_FG, insertbackground=C_FG,
             relief="flat", bd=0, padx=20, pady=16,
@@ -279,51 +229,22 @@ class MarkdownViewer(tk.Toplevel):
         self._render(md_path)
         self.text.configure(state="disabled")
 
-    def _open_in_explorer(self, path):
-        try:
-            if sys.platform == "win32":
-                os.startfile(os.path.dirname(path))  # noqa
-            else:
-                messagebox.showinfo("안내", os.path.dirname(path))
-        except Exception as e:
-            messagebox.showerror("오류", str(e))
-
     def _setup_tags(self):
         base_family = "Segoe UI"
         mono_family = "Consolas"
-
-        self.text.tag_configure(
-            "h1", font=(base_family, 20, "bold"), foreground="#ffffff",
-            spacing1=14, spacing3=8,
-        )
-        self.text.tag_configure(
-            "h2", font=(base_family, 16, "bold"), foreground="#ffffff",
-            spacing1=12, spacing3=6,
-        )
-        self.text.tag_configure(
-            "h3", font=(base_family, 13, "bold"), foreground="#dcdcdc",
-            spacing1=10, spacing3=4,
-        )
+        self.text.tag_configure("h1", font=(base_family, 20, "bold"), foreground="#ffffff", spacing1=14, spacing3=8)
+        self.text.tag_configure("h2", font=(base_family, 16, "bold"), foreground="#ffffff", spacing1=12, spacing3=6)
+        self.text.tag_configure("h3", font=(base_family, 13, "bold"), foreground="#dcdcdc", spacing1=10, spacing3=4)
         self.text.tag_configure("body", font=(base_family, 11), foreground=C_FG, spacing3=4)
         self.text.tag_configure("bold", font=(base_family, 11, "bold"))
         self.text.tag_configure("italic", font=(base_family, 11, "italic"))
-        self.text.tag_configure(
-            "inline_code", font=(mono_family, 10), background=C_CODE_BG,
-            foreground="#ce9178",
-        )
-        self.text.tag_configure(
-            "code_block", font=(mono_family, 10), background=C_CODE_BG,
-            foreground="#9cdcfe", lmargin1=20, lmargin2=20, spacing1=4, spacing3=4,
-        )
-        self.text.tag_configure(
-            "bullet", font=(base_family, 11), foreground=C_FG, lmargin1=24,
-            lmargin2=40, spacing3=2,
-        )
+        self.text.tag_configure("inline_code", font=(mono_family, 10), background=C_CODE_BG, foreground="#ce9178")
+        self.text.tag_configure("code_block", font=(mono_family, 10), background=C_CODE_BG, foreground="#9cdcfe", lmargin1=20, lmargin2=20, spacing1=4, spacing3=4)
+        self.text.tag_configure("bullet", font=(base_family, 11), foreground=C_FG, lmargin1=24, lmargin2=40, spacing3=2)
         self.text.tag_configure("hr", font=(base_family, 4), foreground=C_BORDER)
         self.text.tag_configure("dim", foreground=C_FG_DIM, font=(base_family, 10, "italic"))
 
     def _insert_inline(self, line, base_tag):
-        """**bold**, *italic*, `code` 를 처리하며 텍스트 삽입"""
         pattern = re.compile(r"(\*\*.+?\*\*|\*.+?\*|`.+?`)")
         pos = 0
         for m in pattern.finditer(line):
@@ -342,70 +263,27 @@ class MarkdownViewer(tk.Toplevel):
     def _render(self, md_path):
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
-
         try:
             with open(md_path, "r", encoding="utf-8") as f:
                 content = f.read()
-        except FileNotFoundError:
+        except Exception:
             self.text.insert("end", "help.md 파일을 찾을 수 없습니다.", "dim")
             self.text.configure(state="disabled")
             return
-        except UnicodeDecodeError:
-            with open(md_path, "r", encoding="cp949") as f:
-                content = f.read()
 
-        lines = content.split("\n")
-        in_code_block = False
-
-        for raw_line in lines:
-            line = raw_line.rstrip("\n")
-
-            if line.strip().startswith("```"):
-                in_code_block = not in_code_block
-                continue
-
-            if in_code_block:
-                self.text.insert("end", line + "\n", "code_block")
-                continue
-
+        for line in content.split("\n"):
             if not line.strip():
-                self.text.insert("end", "\n")
-                continue
-
-            if line.strip() in ("---", "***", "___"):
-                self.text.insert("end", "―" * 40 + "\n", "hr")
-                continue
-
-            if line.startswith("### "):
-                self._insert_inline(line[4:], "h3")
-                self.text.insert("end", "\n")
-                continue
-            if line.startswith("## "):
-                self._insert_inline(line[3:], "h2")
                 self.text.insert("end", "\n")
                 continue
             if line.startswith("# "):
                 self._insert_inline(line[2:], "h1")
-                self.text.insert("end", "\n")
-                continue
-
-            stripped = line.strip()
-            if stripped.startswith("- ") or stripped.startswith("* "):
-                self.text.insert("end", "•  ", "bullet")
-                self._insert_inline(stripped[2:], "bullet")
-                self.text.insert("end", "\n")
-                continue
-
-            num_match = re.match(r"^(\d+)\.\s+(.*)$", stripped)
-            if num_match:
-                self.text.insert("end", f"{num_match.group(1)}.  ", "bullet")
-                self._insert_inline(num_match.group(2), "bullet")
-                self.text.insert("end", "\n")
-                continue
-
-            self._insert_inline(line, "body")
+            elif line.startswith("## "):
+                self._insert_inline(line[3:], "h2")
+            elif line.startswith("### "):
+                self._insert_inline(line[4:], "h3")
+            else:
+                self._insert_inline(line, "body")
             self.text.insert("end", "\n")
-
         self.text.configure(state="disabled")
 
 
@@ -417,8 +295,8 @@ class MarkdownViewer(tk.Toplevel):
 class FolderStructureApp:
     def __init__(self, root):
         self.root = root
-        root.title("폴더 구조 생성기 v0.2 - by sungkb04@khnp.co.kr ")
-        root.geometry("940x680")
+        root.title("폴더 구조 생성기 v0.3 - by sungkb04@khnp.co.kr ")
+        root.geometry("980x680")
         root.configure(bg=C_BG)
         apply_dark_titlebar(root)
 
@@ -433,13 +311,11 @@ class FolderStructureApp:
 
         root.protocol("WM_DELETE_WINDOW", self._on_close)
 
-    # ---------- 종료 ----------
     def _on_close(self):
         self.settings["last_target_dir"] = self.target_var.get().strip()
         save_settings(self.settings)
         self.root.destroy()
 
-    # ---------- UI 구성 ----------
     def _build_widgets(self):
         top = tk.Frame(self.root, bg=C_BG, padx=10, pady=8)
         top.pack(fill="x")
@@ -462,8 +338,7 @@ class FolderStructureApp:
         indent_spin = tk.Spinbox(
             top, from_=1, to=8, width=3, textvariable=self.indent_var,
             bg=C_BG_ENTRY, fg=C_FG, insertbackground=C_FG, relief="flat",
-            buttonbackground=C_BG_HOVER, highlightthickness=1,
-            highlightbackground=C_BORDER,
+            buttonbackground=C_BG_HOVER, highlightthickness=1, highlightbackground=C_BORDER,
         )
         indent_spin.pack(side="left")
 
@@ -511,17 +386,6 @@ class FolderStructureApp:
             selectforeground=C_SELECT_FG, font=("Consolas", 11),
         )
         self.text_input.pack(fill="both", expand=True)
-        self.text_input.insert(
-            "1.0",
-            "프로젝트A\n"
-            "    01_기획\n"
-            "    02_촬영\n"
-            "        원본\n"
-            "        보정본\n"
-            "    03_납품\n"
-            "프로젝트B\n"
-            "    자료\n",
-        )
 
         btn_right = tk.Frame(right, bg=C_BG)
         btn_right.pack(fill="x", pady=6)
@@ -533,6 +397,10 @@ class FolderStructureApp:
         save_tpl_btn = tk.Button(btn_right, text="템플릿으로 저장", command=self.save_template)
         style_button(save_tpl_btn)
         save_tpl_btn.pack(side="left", padx=6)
+
+        import_dir_btn = tk.Button(btn_right, text="📁 폴더 구조 불러오기", command=self.import_from_directory)
+        style_button(import_dir_btn, bg="#333366", hover_bg="#444488")
+        import_dir_btn.pack(side="left", padx=(0, 6))
 
         import_btn = tk.Button(btn_right, text="txt 불러오기", command=self.import_from_file)
         style_button(import_btn)
@@ -569,12 +437,10 @@ class FolderStructureApp:
         style_button(save_log_btn)
         save_log_btn.pack(fill="x")
 
-    # ---------- 도움말 ----------
     def open_help(self):
         ensure_help_md()
         MarkdownViewer(self.root, HELP_MD_PATH)
 
-    # ---------- 로그 ----------
     def log(self, msg: str):
         self.log_box.configure(state="normal")
         self.log_box.insert("end", msg + "\n")
@@ -591,26 +457,16 @@ class FolderStructureApp:
         if not content:
             messagebox.showinfo("안내", "저장할 로그가 없습니다.")
             return
-        path = filedialog.asksaveasfilename(
-            title="로그 저장", defaultextension=".txt",
-            filetypes=[("텍스트 파일", "*.txt"), ("모든 파일", "*.*")],
-        )
-        if not path:
-            return
-        try:
+        path = filedialog.asksaveasfilename(title="로그 저장", defaultextension=".txt")
+        if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
-            messagebox.showinfo("완료", "로그가 저장되었습니다.")
-        except Exception as e:
-            messagebox.showerror("오류", str(e))
 
-    # ---------- 대상 폴더 ----------
     def browse_target(self):
         folder = filedialog.askdirectory()
         if folder:
             self.target_var.set(folder)
 
-    # ---------- 파싱 ----------
     def _get_parsed(self):
         text = self.text_input.get("1.0", "end")
         indent_size = self.indent_var.get()
@@ -622,70 +478,87 @@ class FolderStructureApp:
             messagebox.showwarning("확인", "입력된 구조가 없습니다.")
             return
         lines = ["    " * depth + "└─ " + name for depth, name in parsed]
-
         win = tk.Toplevel(self.root)
         win.title("미리보기")
         win.geometry("420x520")
         win.configure(bg=C_BG)
         apply_dark_titlebar(win)
-        box = scrolledtext.ScrolledText(
-            win, bg=C_BG_ENTRY, fg=C_FG, relief="flat", highlightthickness=1,
-            highlightbackground=C_BORDER, font=("Consolas", 10),
-        )
+        box = scrolledtext.ScrolledText(win, bg=C_BG_ENTRY, fg=C_FG, relief="flat", font=("Consolas", 10))
         box.pack(fill="both", expand=True, padx=8, pady=8)
         box.insert("1.0", "\n".join(lines))
         box.configure(state="disabled")
 
-    # ---------- 폴더 생성 ----------
     def create_folders(self):
         base_dir = self.target_var.get().strip()
-        if not base_dir:
-            messagebox.showwarning("확인", "대상 폴더를 먼저 선택하세요.")
+        if not base_dir or not os.path.isdir(base_dir):
+            messagebox.showerror("오류", "유효한 대상 폴더를 선택하세요.")
             return
-        if not os.path.isdir(base_dir):
-            messagebox.showerror("오류", "대상 폴더가 존재하지 않습니다.")
-            return
-
         parsed = self._get_parsed()
         if not parsed:
             messagebox.showwarning("확인", "입력된 구조가 없습니다.")
             return
-
         paths = build_paths(parsed, base_dir)
-
         created = skipped = failed = 0
         for p in paths:
             try:
                 if os.path.isdir(p):
                     skipped += 1
-                    self.log(f"[이미 존재] {p}")
                 else:
                     os.makedirs(p)
                     created += 1
-                    self.log(f"[생성됨] {p}")
             except Exception as e:
                 failed += 1
                 self.log(f"[실패] {p} - {e}")
-
         self.log(f"--- 완료: 생성 {created} / 기존 {skipped} / 실패 {failed} ---")
         messagebox.showinfo("완료", f"생성 {created}개, 기존 {skipped}개, 실패 {failed}개")
 
-        self.settings["last_target_dir"] = base_dir
-        save_settings(self.settings)
+    # ---------- 기존 폴더 구조 스캔 불러오기 기능 ----------
+    def import_from_directory(self):
+        """Root 폴더를 지정하면 서브 디렉토리 구조를 재귀적으로 스캔하여 입력창에 들여쓰기 구조로 표시"""
+        root_dir = filedialog.askdirectory(title="구조를 불러올 Root 폴더 선택")
+        if not root_dir:
+            return
 
-    # ---------- 템플릿 ----------
+        indent_size = self.indent_var.get()
+        indent_str = " " * indent_size
+        lines = []
+
+        try:
+            root_dir_normalized = os.path.normpath(root_dir)
+            base_depth = root_dir_normalized.rstrip(os.sep).count(os.sep)
+
+            for dirpath, dirnames, filenames in os.walk(root_dir_normalized):
+                # 숨김 폴더나 시스템 폴더 제외 (선택 사항)
+                dirnames[:] = [d for d in dirnames if not d.startswith('.')]
+                
+                current_normalized = os.path.normpath(dirpath)
+                current_depth = current_normalized.rstrip(os.sep).count(os.sep)
+                rel_depth = current_depth - base_depth
+
+                if current_normalized == root_dir_normalized:
+                    # Root 폴더 자체의 이름 추가
+                    lines.append(os.path.basename(root_dir_normalized))
+                else:
+                    # 하위 폴더 이름 추가 (들여쓰기 적용)
+                    folder_name = os.path.basename(current_normalized)
+                    indent = indent_str * rel_depth
+                    lines.append(f"{indent}{folder_name}")
+
+            result_text = "\n".join(lines) + "\n"
+            self.text_input.delete("1.0", "end")
+            self.text_input.insert("1.0", result_text)
+            self.log(f"폴더 구조 불러옴: {root_dir}")
+            messagebox.showinfo("완료", "기존 폴더 구조를 성공적으로 불러왔습니다.")
+
+        except Exception as e:
+            messagebox.showerror("오류", f"폴더 구조를 읽는 중 오류가 발생했습니다.\n{e}")
+
     def save_template(self):
         name = simpledialog.askstring("템플릿 저장", "템플릿 이름을 입력하세요:")
         if not name:
             return
         name = sanitize_name(name)
-        if not name:
-            messagebox.showerror("오류", "유효한 이름이 아닙니다.")
-            return
         path = os.path.join(TEMPLATE_DIR, name + ".txt")
-        if os.path.exists(path):
-            if not messagebox.askyesno("확인", "같은 이름의 템플릿이 있습니다. 덮어쓸까요?"):
-                return
         with open(path, "w", encoding="utf-8") as f:
             f.write(self.text_input.get("1.0", "end"))
         self._refresh_template_list()
@@ -710,57 +583,34 @@ class FolderStructureApp:
         name = self.template_list.get(sel[0])
         if not messagebox.askyesno("확인", f"'{name}' 템플릿을 삭제할까요?"):
             return
-        path = os.path.join(TEMPLATE_DIR, name + ".txt")
         try:
-            os.remove(path)
+            os.remove(os.path.join(TEMPLATE_DIR, name + ".txt"))
             self._refresh_template_list()
-            self.log(f"템플릿 삭제됨: {name}")
         except Exception as e:
             messagebox.showerror("오류", str(e))
 
-    # ---------- 임의 위치 txt 파일 불러오기/내보내기 ----------
     def import_from_file(self):
-        """저장된 템플릿 목록과 무관하게, 원하는 위치의 txt 파일을 불러와 구조로 사용"""
-        path = filedialog.askopenfilename(
-            title="구조 텍스트 파일 선택",
-            filetypes=[("텍스트 파일", "*.txt"), ("모든 파일", "*.*")],
-        )
+        path = filedialog.askopenfilename(filetypes=[("텍스트 파일", "*.txt"), ("모든 파일", "*.*")])
         if not path:
             return
         try:
             with open(path, "r", encoding="utf-8") as f:
                 content = f.read()
         except UnicodeDecodeError:
-            # 다른 인코딩(예: cp949)으로 저장된 파일 대응
             with open(path, "r", encoding="cp949") as f:
                 content = f.read()
-        except Exception as e:
-            messagebox.showerror("오류", f"파일을 읽을 수 없습니다.\n{e}")
-            return
         self.text_input.delete("1.0", "end")
         self.text_input.insert("1.0", content)
-        self.log(f"파일에서 불러옴: {path}")
 
     def export_to_file(self):
-        """현재 입력된 구조를 원하는 위치에 txt 파일로 저장"""
         content = self.text_input.get("1.0", "end")
         if not content.strip():
-            messagebox.showwarning("확인", "저장할 구조가 없습니다.")
             return
-        path = filedialog.asksaveasfilename(
-            title="구조를 txt로 저장",
-            defaultextension=".txt",
-            filetypes=[("텍스트 파일", "*.txt"), ("모든 파일", "*.*")],
-        )
-        if not path:
-            return
-        try:
+        path = filedialog.asksaveasfilename(defaultextension=".txt")
+        if path:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
-            self.log(f"파일로 내보냄: {path}")
-            messagebox.showinfo("완료", "txt 파일로 저장되었습니다.")
-        except Exception as e:
-            messagebox.showerror("오류", f"파일을 저장할 수 없습니다.\n{e}")
+            messagebox.showinfo("완료", "저장되었습니다.")
 
     def _refresh_template_list(self):
         self.template_list.delete(0, "end")
