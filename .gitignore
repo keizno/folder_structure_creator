@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+.cache/
+.codex/
+.copilot/
+.dotnet/
+.gemini/
+.git/
+.ipython/
+.matplotlib/
+.ollama/
+.rest-client/
+.vscode/
+ansel/
+AppData/
+Application Data/
+Contacts/
+Cookies/
+Desktop/
+Documents/
+Downloads/
+Favorites/
+Links/
+Local Settings/
+Mp3tag/
+Music/
+My Documents/
+NetHood/
+Pictures/
+PrintHood/
+Recent/
+Saved Games/
+Searches/
+SendTo/
+Templates/
+vdcops/
+Videos/
+시작 메뉴/
+NTUSER.DAT
+NTUSER.DAT*
+
+ffmpeg/
+dist/
+build/
+.venv/
